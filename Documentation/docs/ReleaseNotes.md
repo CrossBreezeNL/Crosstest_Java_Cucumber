@@ -30,6 +30,7 @@ Here you can find the release notes of all Java CrossTest releases up till the r
 > !!! "Enhanced features"
 >     * [ ] Config
 >         - [X] Tests and documentation for quoteObjectNames with table and column names that are reserved words
+>         - [X] reuseConnections on a DatabaseServerConfig keeps the connection open between scenarios on the same thread (rolled back after a transactional scenario), which avoids a logon and logoff per scenario
 
 ## Version 1.0
 - [ ] 1.0.22 <sup>12-02-2026</sup>
