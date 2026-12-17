@@ -28,7 +28,7 @@
 	<artifactId>CrossTestCore</artifactId>
 
 	<properties>
-		<crosstest.version>1.1.0</crosstest.version>
+		<crosstest.version>1.1.1</crosstest.version>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<cucumber.version>8.1.0</cucumber.version>
 	</properties>
