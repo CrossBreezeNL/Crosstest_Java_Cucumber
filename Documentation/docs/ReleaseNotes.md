@@ -20,7 +20,7 @@ Here you can find the release notes of all Java CrossTest releases up till the r
 [//]: # (>         * [X] Some issue...)
 
 ## Version 1.1
-- [ ] 1.1.0
+- [ ] 1.1.1 <sup>17-12-2026</sup>
 > New release
 > !!! warning "Breaking changes"
 >     * [ ] Java
@@ -36,6 +36,9 @@ Here you can find the release notes of all Java CrossTest releases up till the r
 >     * [ ] Config
 >         - [X] Tests and documentation for quoteObjectNames with table and column names that are reserved words
 >         - [X] reuseConnections on a DatabaseServerConfig keeps the connection open between scenarios on the same thread (rolled back after a transactional scenario), which avoids a logon and logoff per scenario. See [Reusing connections](./Configuration/index.md#reusing-connections)
+
+- [ ] 1.1.0 <sup>17-12-2026</sup>
+> Do not use, incorrect release
 
 ## Version 1.0
 - [ ] 1.0.22 <sup>12-02-2026</sup>
