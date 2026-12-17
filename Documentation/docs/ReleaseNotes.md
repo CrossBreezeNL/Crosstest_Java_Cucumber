@@ -25,12 +25,17 @@ Here you can find the release notes of all Java CrossTest releases up till the r
 > !!! warning "Breaking changes"
 >     * [ ] Java
 >         - [X] Java 17 is now the minimum supported Java version (tested on Java 17, 21 and 25)
+>     * [ ] Cucumber
+>         - [X] CrossTest now uses Cucumber 8 and JUnit 6. Projects that also depend on Cucumber or JUnit directly must move to these versions as well
+>         - [X] Cucumber 8 counts the CrossTest before and after hooks as steps, so the step counts in the output are higher than before for the same scenarios
+>         - [X] Report plugins built for Cucumber 7 may not work on Cucumber 8 (f.e. me.jvt.cucumber reporting-plugin). Cucumber's built-in html plugin works, but writes all parsed feature files into one page, which gets very large for big test suites; a report built afterwards from the json plugin output is an alternative
 >     * [ ] Config
+>         - [X] The configuration classes use Jakarta XML Binding (jakarta.xml.bind) instead of javax.xml.bind
 >         - [X] A duplicate name within a type of configuration (f.e. two DatabaseConfigs with the same name) is now reported as an error when the config is loaded. Before, the first configuration with the name was used and the others were ignored without notice
 > !!! "Enhanced features"
 >     * [ ] Config
 >         - [X] Tests and documentation for quoteObjectNames with table and column names that are reserved words
->         - [X] reuseConnections on a DatabaseServerConfig keeps the connection open between scenarios on the same thread (rolled back after a transactional scenario), which avoids a logon and logoff per scenario
+>         - [X] reuseConnections on a DatabaseServerConfig keeps the connection open between scenarios on the same thread (rolled back after a transactional scenario), which avoids a logon and logoff per scenario. See [Reusing connections](./Configuration/index.md#reusing-connections)
 
 ## Version 1.0
 - [ ] 1.0.22 <sup>12-02-2026</sup>

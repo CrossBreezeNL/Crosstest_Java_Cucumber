@@ -44,7 +44,8 @@ Below the hooks are given which are configured for this step. This means if you 
 ```
 
 ## Close connections
-This step closes all open database connection. If there are any open transactions these are also rolled back.
+This step closes all open database connections. If there are any open transactions these are also rolled back.
+For a DatabaseServerConfig with `reuseConnections="true"` the connection is rolled back and kept open for the next scenario on the same thread instead of closed, see [Reusing connections](../Configuration/index.md#reusing-connections).
 
 ### Hooks
 Below the hooks are given which are configured for this step. This means if you add the specified tag(s) on a scenario, the step will be executed automatically before or after (see Type) the scenario.

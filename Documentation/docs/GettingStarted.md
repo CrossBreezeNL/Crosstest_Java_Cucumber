@@ -116,13 +116,11 @@ Feature: a first testfeature
 
 Now execute the script file from the previous section and the output should finish with something like
 ```
-INFO: Loading ObjectFactory via service loader: io.cucumber.picocontainer.PicoFactory
-..
-
-1 Scenarios (1 passed)
-2 Steps (2 passed)
-0m1.620s
+1 scenario (1 passed)
+4 steps (4 passed)
+0m 0.439s (0m 0.249s executing your code)
 ```
+Cucumber counts the hooks CrossTest runs before and after each scenario as steps, so there are 4 steps for the 2 steps in the feature file.
 
 That's it! you have successfully run a first Cucumber/CrossTest feature.
 For more information about how to use Crosstest look at the [Configuration](./Configuration/index.md) and [Step](./Steps/index.md) documentation.
