@@ -30,7 +30,7 @@
 	<properties>
 		<crosstest.version>1.1.0</crosstest.version>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-		<cucumber.version>8.0.4</cucumber.version>
+		<cucumber.version>8.1.0</cucumber.version>
 	</properties>
 
 	<version>${crosstest.version}</version>
@@ -117,7 +117,7 @@
 		<dependency>
 			<groupId>commons-codec</groupId>
 			<artifactId>commons-codec</artifactId>
-			<version>1.22.1</version>
+			<version>1.23.0</version>
 		</dependency>
 		<dependency>
 			<groupId>com.x-breeze.test</groupId>
@@ -133,7 +133,7 @@
 		<dependency>
 			<groupId>org.glassfish.jaxb</groupId>
 			<artifactId>jaxb-runtime</artifactId>
-			<version>4.0.9</version>
+			<version>4.0.10</version>
 			<scope>runtime</scope>
 		</dependency>
 		<dependency>
@@ -144,7 +144,7 @@
 		<dependency>
 			<groupId>tools.jackson.core</groupId>
 			<artifactId>jackson-databind</artifactId>
-			<version>3.2.3</version>
+			<version>3.3.1</version>
 			<scope>runtime</scope>
 		</dependency>
 		<!-- https://mvnrepository.com/artifact/com.ximpleware/vtd-xml -->
@@ -215,7 +215,7 @@
 			        <plugin>
 						<groupId>org.sonatype.central</groupId>
 						<artifactId>central-publishing-maven-plugin</artifactId>
-						<version>0.11.0</version>
+						<version>0.12.0</version>
 						<extensions>true</extensions>
 						<configuration>
 							<publishingServerId>central</publishingServerId>
@@ -236,7 +236,7 @@
 				</configuration>
 			</plugin>
 			<!-- WO: Disabled for now <plugin> <groupId>com.github.spotbugs</groupId> 
-				<artifactId>spotbugs-maven-plugin</artifactId> <version>4.10.4.1</version> <executions> 
+				<artifactId>spotbugs-maven-plugin</artifactId> <version>4.10.5.0</version> <executions> 
 				<execution> <goals> <goal>check</goal> </goals> </execution> </executions> 
 				</plugin> -->
 		</plugins>
@@ -246,7 +246,7 @@
 			<plugin>
 				<groupId>com.github.spotbugs</groupId>
 				<artifactId>spotbugs-maven-plugin</artifactId>
-				<version>4.10.4.1</version>
+				<version>4.10.5.0</version>
 			</plugin>
 		</plugins>
 	</reporting>
