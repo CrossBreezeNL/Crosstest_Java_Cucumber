@@ -24,9 +24,9 @@ package com.xbreeze.xtest.config;
 
 import java.util.ArrayList;
 
-import javax.xml.bind.annotation.XmlAttribute;
-import javax.xml.bind.annotation.XmlElement;
-import javax.xml.bind.annotation.XmlElementWrapper;
+import jakarta.xml.bind.annotation.XmlAttribute;
+import jakarta.xml.bind.annotation.XmlElement;
+import jakarta.xml.bind.annotation.XmlElementWrapper;
 
 import com.xbreeze.xtest.exception.XTestDatabaseException;
 
@@ -39,6 +39,7 @@ public class DatabaseServerConfig {
 	private String _setSchemaTemplate;
 	private String _credentialProvider;
 	private boolean _transactional = false;
+	private boolean _reuseConnections = false;
 	
 	
 	private ArrayList<DatabaseCustomDataTypeConfig> _customDataTypes;
@@ -158,6 +159,22 @@ public class DatabaseServerConfig {
 	 */
 	public void setTransactional(boolean isTransactional) {
 		this._transactional = isTransactional;
+	}
+
+	/**
+	 * @return whether connections to this server are kept open and reused by the next scenario on the same thread.
+	 */
+	@XmlAttribute(name="reuseConnections", required=false)
+	public boolean isReuseConnections() {
+		return _reuseConnections;
+	}
+	/**
+	 * @param reuseConnections specifies whether a connection is kept open at the end of a scenario (after the rollback
+	 * when the scenario runs in a transaction) and reused by the next scenario on the same thread, instead of logging
+	 * off and on again for every scenario.
+	 */
+	public void setReuseConnections(boolean reuseConnections) {
+		this._reuseConnections = reuseConnections;
 	}
 	
 	@XmlElement(name="CustomDataType")

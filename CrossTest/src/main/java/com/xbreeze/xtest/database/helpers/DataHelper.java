@@ -43,6 +43,7 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
@@ -68,6 +69,22 @@ public class DataHelper {
 	private ResultContext _resultContext;
 	private CredentialProvider_Helper _credentialProviderHelper;
 	private HashMap<String, ConnectionHelper> _connectionHelpers;
+	// Connections kept open between scenarios (per thread, per server config name) when reuseConnections is enabled.
+	// Cucumber runs a scenario on a single thread, so a thread-local pool never hands a connection to two scenarios at once.
+	private static final ThreadLocal<HashMap<String, ConnectionHelper>> _pooledConnectionHelpers = ThreadLocal.withInitial(HashMap::new);
+	// All pooled connections, so they can be closed (logged off) when the JVM exits.
+	private static final Set<ConnectionHelper> _allPooledConnectionHelpers = ConcurrentHashMap.newKeySet();
+	static {
+		Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+			for (ConnectionHelper connectionHelper : _allPooledConnectionHelpers) {
+				try {
+					connectionHelper.getConnection().close();
+				} catch (SQLException exc) {
+					// The JVM is exiting; nothing left to do with the error.
+				}
+			}
+		}));
+	}
 	private XTestConfig _config;
 	
 	public DataHelper(ResultContext resultContext, CredentialProvider_Helper credentialProviderHelper, XTestConfig config) throws XTestException {
@@ -705,8 +722,17 @@ public class DataHelper {
 		String serverConnName = databaseServerConfig.getName();
 		// If the connection doesn't exist yet, create it.
 		if (!_connectionHelpers.containsKey(serverConnName)) {
-			logger.info(String.format("Creating new connection for server '%s'.", serverConnName));
-			_connectionHelpers.put(serverConnName, ConnectionHelper.fromDatabaseServerConfig(databaseServerConfig, this._credentialProviderHelper));
+			ConnectionHelper pooledConnectionHelper = databaseServerConfig.isReuseConnections() ? takePooledConnection(serverConnName) : null;
+			if (pooledConnectionHelper != null) {
+				logger.info(String.format("Reusing open connection for server '%s'.", serverConnName));
+				if (databaseServerConfig.isTransactional()) {
+					pooledConnectionHelper.beginTransactionIfNotStarted();
+				}
+				_connectionHelpers.put(serverConnName, pooledConnectionHelper);
+			} else {
+				logger.info(String.format("Creating new connection for server '%s'.", serverConnName));
+				_connectionHelpers.put(serverConnName, ConnectionHelper.fromDatabaseServerConfig(databaseServerConfig, this._credentialProviderHelper));
+			}
 		}
 		// Retrieve the connection.
 		ConnectionHelper serverConn = _connectionHelpers.get(serverConnName);
@@ -727,17 +753,29 @@ public class DataHelper {
 	 */
 	public void closeConnections() {
 		for(Entry<String, ConnectionHelper> connectionEntry : _connectionHelpers.entrySet()) {
-			Connection con = connectionEntry.getValue().getConnection();
+			ConnectionHelper connectionHelper = connectionEntry.getValue();
+			Connection con = connectionHelper.getConnection();
 			String conName = connectionEntry.getKey();
-			logger.info(String.format("Closing connection %s", conName));
+			boolean reuse = isReuseConnections(conName);
+			boolean rollbackFailed = false;
+			logger.info(String.format("%s connection %s", reuse ? "Releasing" : "Closing", conName));
 			try {
-				if (_resultContext.isInTransaction() && (con.isClosed() == false)) {
+				// A connection that is reused must never carry an open transaction into the next scenario: closing
+				// would discard it, so roll it back also when the scenario context isn't marked as transactional.
+				if ((_resultContext.isInTransaction() || (reuse && con.getAutoCommit() == false)) && (con.isClosed() == false)) {
 					logger.info(String.format("Rollback on %s", conName));
 					con.rollback();
 				}
 			}
 			catch(SQLException exc) {
+				rollbackFailed = true;
 				logger.severe(String.format("Error during rollback on %s: %s", conName, exc.getMessage()));
+			}
+			// Keep the connection open for the next scenario on this thread when that is configured and the connection is clean.
+			if (reuse && !rollbackFailed && connectionHelper.resetForReuse()) {
+				_pooledConnectionHelpers.get().put(conName, connectionHelper);
+				_allPooledConnectionHelpers.add(connectionHelper);
+				continue;
 			}
 			try {
 				con.close();
@@ -745,6 +783,40 @@ public class DataHelper {
 				logger.severe(String.format("Error during close of connection to %s: %s", conName, exc.getMessage()));
 			}
 		}
+		_connectionHelpers.clear();
 		this._resultContext.stopTransaction();
+	}
+
+	/**
+	 * @return whether the server config with the given name has reuseConnections enabled.
+	 */
+	private boolean isReuseConnections(String serverConnName) {
+		try {
+			DatabaseServerConfig databaseServerConfig = this._config.getDatabaseServerConfig(serverConnName);
+			return databaseServerConfig != null && databaseServerConfig.isReuseConnections();
+		} catch (XTestDatabaseException exc) {
+			return false;
+		}
+	}
+
+	/**
+	 * Take the pooled connection for a server from this thread's pool, if there is one that is still usable.
+	 * @return the connection helper, or null when a new connection must be created.
+	 */
+	private static ConnectionHelper takePooledConnection(String serverConnName) {
+		ConnectionHelper connectionHelper = _pooledConnectionHelpers.get().remove(serverConnName);
+		if (connectionHelper == null) {
+			return null;
+		}
+		_allPooledConnectionHelpers.remove(connectionHelper);
+		if (connectionHelper.isUsable()) {
+			return connectionHelper;
+		}
+		try {
+			connectionHelper.getConnection().close();
+		} catch (SQLException exc) {
+			// The connection is broken already; a new one is created instead.
+		}
+		return null;
 	}
 }

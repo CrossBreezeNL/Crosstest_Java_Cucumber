@@ -78,13 +78,16 @@ Names must be unique within each type of configuration (DatabaseConfig, Database
 	</DatabaseConfigs>
 	<DatabaseServerConfigs>
         <!-- The JDBC driver used should be available on the class path and is loaded at runtime -->
+        <!-- SQL Server JDBC driver 10 and newer encrypts connections by default; trustServerCertificate=true accepts a self-signed server certificate (f.e. a local development server) -->
 		<!-- With the setSchemaTemplate attribute a template can be set for a SQL statement used to set the current schema or database. {SCHEMA} will be replaced by the schema attribute from the database config -->
+		<!-- With reuseConnections="true" (default false) a connection is kept open at the end of a scenario and reused by the next scenario on the same thread, see Reusing connections below -->
 		<DatabaseServerConfig 
 			name="test" 
-			JDBCUrl="jdbc:sqlserver://localhost:1436;databaseName=TestDB" 
+			JDBCUrl="jdbc:sqlserver://localhost:1436;databaseName=TestDB;trustServerCertificate=true" 
 			username="USERNAME" 
 			password ="PASSWORD"
 			setSchemaTemplate="DATABASE {SCHEMA};"
+			reuseConnections="true"
 			credentialProvider="testProvider" />  		
 	</DatabaseServerConfigs>
 	<ObjectTemplates>
@@ -186,5 +189,38 @@ Names must be unique within each type of configuration (DatabaseConfig, Database
 	</ProcessServerConfigs>
 </XTestConfig>
 ```
+
+## Reusing connections
+By default CrossTest opens a new connection for each DatabaseServerConfig a scenario uses, and closes it after the scenario (see [Close connections](../Steps/Context.md#close-connections)). On database servers where logging on and off takes long compared to the test itself, that overhead can make up most of the test run, especially when many short scenarios run in parallel threads.
+
+With `reuseConnections="true"` on a DatabaseServerConfig, the connection is kept open at the end of a scenario and handed to the next scenario that runs on the same thread:
+
+```xml
+<DatabaseServerConfig 
+    name="test" 
+    JDBCUrl="jdbc:sqlserver://localhost:1436;databaseName=TestDB;trustServerCertificate=true" 
+    username="USERNAME" 
+    password ="PASSWORD"
+    reuseConnections="true" />
+```
+
+What happens at the end of a scenario:
+
+ * An open transaction is rolled back, as it is without the option. This includes scenarios with the @Transactional tag and servers with `transactional="true"`.
+ * AutoCommit is switched back on.
+ * The connection is kept for the same DatabaseServerConfig on the same thread. When the rollback or the reset fails, the connection is closed instead and the next scenario opens a new one.
+
+When the next scenario starts:
+
+ * CrossTest checks that the kept connection still responds (JDBC `isValid`, with a 10 second timeout). If it doesn't, the connection is closed and a new one is opened.
+ * The schema is set again (with `setSchemaTemplate` when configured), and a transaction is started again when the scenario needs one.
+
+The kept connections are closed when the test run ends. Because each thread has its own connections, the number of open connections is at most the number of threads times the number of DatabaseServerConfigs used.
+
+Things to take into account:
+
+ * Only the transaction, AutoCommit and the current schema are reset. Other session state that a scenario changes stays for the next scenario, for example temporary tables, session variables or session settings changed with a SQL statement.
+ * Changes made outside a transaction are committed, with or without this option. Scenarios that run without a transaction must clean up their own data, as before.
+ * The option is off by default. Enable it per DatabaseServerConfig, for example only for the server the tests run most scenarios on.
 
 

@@ -175,6 +175,39 @@ public class ConnectionHelper {
 	}
 
 	/**
+	 * Prepare the connection to be reused by a next scenario: switch AutoCommit back on (the scenario's transaction
+	 * must already be rolled back) and forget the current catalog and schema, so the next scenario sets them again.
+	 * @return true when the connection can be reused, false when it should be closed.
+	 */
+	public boolean resetForReuse() {
+		try {
+			if (this._connection.isClosed()) {
+				return false;
+			}
+			if (this._connection.getAutoCommit() == false) {
+				this._connection.setAutoCommit(true);
+			}
+		} catch (SQLException e) {
+			logger.warning(String.format("Connection '%s' can't be reused: %s", this._connectionName, e.getMessage()));
+			return false;
+		}
+		this._currentCatalog = null;
+		this._currentSchema = null;
+		return true;
+	}
+
+	/**
+	 * @return true when the connection is still open and responding, so a pooled connection can be handed out again.
+	 */
+	public boolean isUsable() {
+		try {
+			return !this._connection.isClosed() && this._connection.isValid(10);
+		} catch (SQLException e) {
+			return false;
+		}
+	}
+
+	/**
 	 * Helper method to start a transaction on the server connection, if it isn't started yet.
 	 * This is called when:
 	 *  - creating a connection of on the DatabaseServerConfig the transactional attribute is true
@@ -182,7 +215,7 @@ public class ConnectionHelper {
 	 *  - The @Transactional tag is used on a scenario.
 	 * @throws XTestDatabaseException
 	 */
-	private void beginTransactionIfNotStarted() throws XTestDatabaseException {
+	void beginTransactionIfNotStarted() throws XTestDatabaseException {
 		try {
 			// Only begin change AutoCommit if it isn't true yet.
 			if (this._connection.getAutoCommit() != false) {
