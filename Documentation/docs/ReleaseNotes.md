@@ -32,7 +32,7 @@ Here you can find the release notes of all Java CrossTest releases up till the r
 >     * [ ] Config
 >         - [X] The configuration classes use Jakarta XML Binding (jakarta.xml.bind) instead of javax.xml.bind
 >         - [X] A duplicate name within a type of configuration (f.e. two DatabaseConfigs with the same name) is now reported as an error when the config is loaded. Before, the first configuration with the name was used and the others were ignored without notice
-> !!! "Enhanced features"
+> !!! success "Enhanced features"
 >     * [ ] Config
 >         - [X] Tests and documentation for quoteObjectNames with table and column names that are reserved words
 >         - [X] reuseConnections on a DatabaseServerConfig keeps the connection open between scenarios on the same thread (rolled back after a transactional scenario), which avoids a logon and logoff per scenario. See [Reusing connections](./Configuration/index.md#reusing-connections)
